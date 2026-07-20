@@ -9,6 +9,15 @@ const KANA_ROWS = [
 ];
 const ALPHABET = KANA_ROWS.flat();
 
+// この端末（この画面サイズ比）で固定のパスワード欄の位置（画像サイズに対する割合）
+// 基準画像: 2532x1170 のスクリーンショットから算出
+const FIXED_BOX_RATIO = {
+  left: 640 / 2532,
+  top: 370 / 1170,
+  right: 1930 / 2532,
+  bottom: 650 / 1170,
+};
+
 export default function PasswordReader() {
   const [imgUrl, setImgUrl] = useState(null);
   const [imgEl, setImgEl] = useState(null);
@@ -20,15 +29,31 @@ export default function PasswordReader() {
   const canvasRef = useRef(null);
   const fileRef = useRef(null);
 
+  const computeFixedBox = (img) => {
+    const left = FIXED_BOX_RATIO.left * img.width;
+    const top = FIXED_BOX_RATIO.top * img.height;
+    const right = FIXED_BOX_RATIO.right * img.width;
+    const bottom = FIXED_BOX_RATIO.bottom * img.height;
+    return {
+      x: left,
+      y: top,
+      w: right - left,
+      h: bottom - top,
+      rows: 4,
+      cols: 4,
+    };
+  };
+
   const handleFile = (file) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
       setImgEl(img);
       setImgUrl(url);
+      const box = computeFixedBox(img);
+      setGridBox(box);
       setCells([]);
-      setGridBox(null);
-      setStatus("四角形の枠でパスワード欄を囲んでね（ドラッグ）");
+      setStatus("自動で枠を検出したよ。ズレてたら枠をドラッグで直してね");
     };
     img.src = url;
   };
@@ -66,7 +91,8 @@ export default function PasswordReader() {
   const onUp = () => {
     if (drag && drag.w > 20 && drag.h > 20) {
       setGridBox({ x: drag.x, y: drag.y, w: drag.w, h: drag.h, rows: 4, cols: 4 });
-      setStatus("枠を確認したら「マス分割して読み取る」を押してね");
+      setCells([]);
+      setStatus("枠を調整したよ。自動で読み取り直すね");
     }
     setDrag(null);
   };
@@ -100,6 +126,14 @@ export default function PasswordReader() {
     }
     setCells(newCells);
     setStatus("各マスに文字候補を割り当ててね（プルダウンで選択・確定）");
+  }, [imgEl, gridBox]);
+
+  // 画像読み込み＆固定枠が揃ったら自動でマス分割まで実行
+  React.useEffect(() => {
+    if (imgEl && gridBox && cells.length === 0) {
+      sliceAndRead();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imgEl, gridBox]);
 
   const updateCell = (idx, char) => {
@@ -200,7 +234,7 @@ export default function PasswordReader() {
                 disabled={!gridBox}
                 onClick={sliceAndRead}
               >
-                マス分割して読み取る
+                読み取り直す
               </button>
             </div>
           </>
