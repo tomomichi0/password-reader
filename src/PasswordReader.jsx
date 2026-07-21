@@ -62,6 +62,7 @@ async function buildTemplates() {
   canvas.width = TEMPLATE_SIZE;
   canvas.height = TEMPLATE_SIZE;
   const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false; // Pythonの検証環境(最近傍補間相当)に合わせる
 
   const templates = [];
   let charIdx = 0;
@@ -250,6 +251,7 @@ export default function PasswordReader() {
         mCanvas.width = TEMPLATE_SIZE;
         mCanvas.height = TEMPLATE_SIZE;
         const mCtx = mCanvas.getContext("2d");
+        mCtx.imageSmoothingEnabled = false; // Pythonの検証環境(最近傍補間相当)に合わせる
         mCtx.drawImage(imgEl, cx, cy, cellW, cellH, 0, 0, TEMPLATE_SIZE, TEMPLATE_SIZE);
         const { data: mData } = mCtx.getImageData(0, 0, TEMPLATE_SIZE, TEMPLATE_SIZE);
         const binData = toBinary(mData);
